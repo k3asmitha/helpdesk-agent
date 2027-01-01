@@ -1,0 +1,25 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: helpdesk
+          POSTGRES_HOST_AUTH_METHOD: trust   # throwaway CI database
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Create schema
+        run: APP_DB_PASSWORD=$(openssl rand -hex 16) psql -h localhost -U postgres -d helpdesk -v ON_ERROR_STOP=1 -f db/init.sql
+      - run: python -m pytest -v
+        env:
+          TEST_DATABASE_URL: postgresql://helpdesk_app@localhost:5432/helpdesk

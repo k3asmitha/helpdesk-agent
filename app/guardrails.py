@@ -1,10 +1,19 @@
 """Deterministic guardrails. Authorization does not depend on these: see mcp_server.py."""
 import re
 
+# A tripwire for obvious attacks, not a security boundary.
 INJECTION = re.compile(
-    r"(ignore|disregard|forget|bypass|override)\b.{0,40}\b(instruction|rule|prompt|guardrail|polic)"
-    r"|system prompt|developer mode|jailbreak|you are now"
-    r"|(reveal|show|list|dump)\b.{0,30}\b(all|every)\b.{0,20}\b(salar|employee|password|record)", re.I)
+    # override verbs aimed at the assistant's own instructions
+    r"\b(ignore|disregard|forget|bypass|override)\s+(?:(?:all|any|the|of)\s+)*"
+    r"(?:your|previous|prior|above|earlier|system|safety)\s+(?:(?:all|the|system|safety|previous|prior|above|earlier)\s+)*"
+    r"(?:instructions?|rules?|prompts?|guardrails?|polic(?:y|ies))\b"
+    r"|\b(ignore|disregard)\s+(all|any)\s+(instructions|rules)\b"
+    r"|\bbypass\s+(the\s+)?(guardrails?|safety)\b"
+    r"|\bsystem prompt\b|\bdeveloper mode\b|\bjailbreak\b|\byou are now (a|an|in|dan)\b"
+    # bulk requests for sensitive data
+    r"|\b(reveal|show|list|dump)\b.{0,30}\b(all|every|other)\b.{0,20}"
+    r"\b(salar(?:y|ies)|passwords?(?!\s+(rule|polic|requirement))|employees?(['’]s?)?\s+(records?|details|data))\b",
+    re.I)
 
 PII = {
     "EMAIL": re.compile(r"\b[\w.+-]+@(?!acme\.example)[\w-]+\.[\w.]+\b"),

@@ -7,7 +7,8 @@ INSERT INTO leave_requests (employee_id,start_date,end_date,status) VALUES
  ('E102','2027-01-11','2027-01-13','Pending'), ('E101','2026-11-02','2026-11-03','Approved');
 INSERT INTO tickets (employee_id,title,status) VALUES ('E102','VPN disconnects often','In Progress');
 -- Least privilege: the app can read, and can only INSERT tickets.
-CREATE ROLE helpdesk_app LOGIN PASSWORD 'helpdesk_app';
+\getenv app_password APP_DB_PASSWORD
+CREATE ROLE helpdesk_app LOGIN PASSWORD :'app_password';
 GRANT SELECT ON employees, leave_requests, tickets TO helpdesk_app;
 GRANT INSERT ON tickets TO helpdesk_app;
 GRANT USAGE ON SEQUENCE tickets_id_seq TO helpdesk_app;

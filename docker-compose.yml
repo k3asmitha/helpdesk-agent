@@ -4,7 +4,8 @@ services:
     environment:
       POSTGRES_DB: helpdesk
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres   # local demo only
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup_env.py}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?run scripts/setup_env.py}
     ports: ["127.0.0.1:5433:5432"]
     volumes: ["./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
     healthcheck:
@@ -13,9 +14,13 @@ services:
       retries: 20
   app:
     build: .
-    env_file: .env
     environment:
-      DATABASE_URL: postgresql://helpdesk_app:helpdesk_app@db:5432/helpdesk
+      DATABASE_URL: postgresql://helpdesk_app:${APP_DB_PASSWORD}@db:5432/helpdesk
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      DEMO_EMPLOYEE_ID: ${DEMO_EMPLOYEE_ID:-E102}
     ports: ["127.0.0.1:8501:8501"]
     depends_on:
       db: {condition: service_healthy}
